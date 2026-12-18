@@ -195,8 +195,10 @@ class Tester(QWidget,InstanceReview):
         self.study_mode.setMinimumWidth(475)
         self.study_mode.setToolTip('选择模式后导入影像。更改模式后请重新导入。')
         self.mode_label=label('分析模式','quiet')
-        self.updates=button('软件更新',self.update_settings)
-        self.updates.setToolTip('默认每 12 小时最多查询一次 GitHub 版本。可手动检查或关闭联网，影像只在本机处理。')
+        self.updates=button('检查更新',self.update_settings)
+        self.updates.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.updates.customContextMenuRequested.connect(self.update_menu)
+        self.updates.setToolTip('默认每 12 小时最多查询一次 GitHub 版本。右键可关闭自动检查，影像只在本机处理。')
         self.updates.setVisible(getattr(sys,'frozen',False))
         v.addLayout(line(self.title,1,self.updates,self.folder,self.browse))
         self.update_timer=QTimer(self)
@@ -267,6 +269,9 @@ class Tester(QWidget,InstanceReview):
         self.info=label('','amber')
         self.info.setWordWrap(True)
         col.addWidget(self.info)
+        self.ggn_button=button('磨玻璃 · 点选勾画',self.enable_ggn)
+        self.ggn_button.setToolTip('点击可疑区域中心。CT 使用三维模型，图片使用当前层的局部对比度。Ctrl+Z 撤销。')
+        col.addWidget(self.ggn_button)
         self.init_review(col)
         self.show_mask=QCheckBox('显示分割掩膜   M')
         self.show_mask.setChecked(True)
@@ -278,7 +283,7 @@ class Tester(QWidget,InstanceReview):
         self.alpha.valueChanged.connect(lambda _: self.canvas.update())
         col.addLayout(line(label('不透明度'),self.alpha))
         self.mode=QComboBox()
-        self.mode.addItems(['画笔','橡皮擦','多边形 · 右键闭合'])
+        self.mode.addItems(['画笔','橡皮擦','多边形 · 右键闭合','磨玻璃 · 点选'])
         self.mode.currentIndexChanged.connect(self.cancel)
         col.addLayout(line(label('修订'),self.mode))
         self.radius=QSpinBox()
@@ -313,6 +318,49 @@ class Tester(QWidget,InstanceReview):
         for key,fn in [('Ctrl+Z',self.undo),('Ctrl+S',self.save),('M',self.show_mask.toggle),('Esc',self.cancel)]:
             s=QShortcut(key,self,activated=lambda f=fn:self.ct is not None and not self.busy and f())
             s.setContext(Qt.WidgetWithChildrenShortcut)
+
+    def enable_ggn(self):
+        self.mode.setCurrentIndex(3)
+        self.message.setText('点击疑似磨玻璃区域中心生成新标记   ·   '+('图片仅勾画当前层' if self.picture else '完整 CT 跨层勾画')+'   ·   Ctrl+Z 撤销')
+
+    def seed(self,x,y):
+        from ggn import propose
+        if self.busy or self.next_id>65535:return
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            points=propose(self.data,(self.z,y,x),None if self.picture else self.ct.GetSpacing(),DATA/'Phase4')
+        except Exception as exc:
+            self.message.setText(failure('辅助勾画',exc))
+            return
+        finally:
+            QApplication.restoreOverrideCursor()
+        occupied=self.mask[points]>0
+        if occupied.any():
+            self.message.setText('轮廓与已有标记重叠，未修改。请直接修订已有标记。')
+            return
+        layers=np.unique(points[0])
+        self.active_id=self.next_id
+        self.next_id+=1
+        self.snapshot(layers)
+        self.mask[points]=self.active_id
+        self.show_mask.setChecked(True)
+        self.mode.setCurrentIndex(0)
+        self.update_objects()
+        self.refresh()
+        self.message.setText(f'辅助勾画 N{self.active_id:03}  ·  第 {layers.min()+1}–{layers.max()+1} 层  ·  请逐层核对，Ctrl+Z 可撤销。此轮廓不代表确诊。')
+
+    def update_menu(self,point):
+        from PySide6.QtWidgets import QMenu
+        flag=HOME.parent/'.NoduleStudio-offline'
+        menu=QMenu(self)
+        menu.setStyleSheet('QMenu {background:#15263b; color:white;} QMenu::item {padding:8px;} QMenu::item:selected {background:#276262;}')
+        toggle=menu.addAction('开启自动检查' if flag.exists() else '关闭自动检查')
+        if menu.exec(self.updates.mapToGlobal(point))==toggle:
+            try:
+                if flag.exists(): flag.unlink()
+                else: flag.touch()
+            except OSError: QMessageBox.warning(self,'更新','请检查程序目录的写入权限。')
+        menu.deleteLater()
 
     def update_settings(self,checked=False,*,auto=False):
         if auto and (self.busy or (HOME.parent/'.NoduleStudio-offline').exists()):

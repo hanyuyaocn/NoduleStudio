@@ -1,6 +1,6 @@
 """Build only the offline desktop app and inference weights, without datasets."""
 from pathlib import Path
-from version import VERSION, REPO
+from version import VERSION, REPO, NOTES
 import os,sys,subprocess,hashlib,zipfile,json,shutil
 root=Path(__file__).resolve().parent
 os.chdir(root)
@@ -67,5 +67,5 @@ with zipfile.ZipFile(out) as z:
     print('Data files',[f for f in z.namelist() if f.startswith('Data/') and 'licenses/' not in f])
 
 checksum=hashlib.sha256(out.read_bytes()).hexdigest()
-out.with_suffix('.exe.sha256').write_text(checksum+'  '+out.name+'\n',encoding='ascii')
-(out.parent/'latest.json').write_text(json.dumps({'tag_name':'v'+VERSION})+'\n',encoding='ascii')
+out.with_suffix('.exe.sha256').write_text(checksum+'  '+out.name+'\n',encoding='utf8')
+(out.parent/'latest.json').write_text(json.dumps({'tag_name':'v'+VERSION,'body':NOTES},ensure_ascii=False)+'\n',encoding='utf8')
