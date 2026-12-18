@@ -5,7 +5,7 @@ import os,sys,subprocess,hashlib,zipfile,json,shutil
 root=Path(__file__).resolve().parent
 os.chdir(root)
 work=root/'.runtime'/VERSION
-work.mkdir(exist_ok=True)
+work.mkdir(parents=True,exist_ok=True)
 os.environ.update(TEMP=str(work),TMP=str(work),PYINSTALLER_CONFIG_DIR=str(work/'pycache4'))
 dist=work/'dist/NoduleStudioLite'
 out=root/'Releases'/f'NoduleStudioLite-{VERSION}.exe'
@@ -68,3 +68,4 @@ with zipfile.ZipFile(out) as z:
 
 checksum=hashlib.sha256(out.read_bytes()).hexdigest()
 out.with_suffix('.exe.sha256').write_text(checksum+'  '+out.name+'\n',encoding='ascii')
+(out.parent/'latest.json').write_text(json.dumps({'tag_name':'v'+VERSION})+'\n',encoding='ascii')

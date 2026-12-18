@@ -36,3 +36,15 @@ release=json.loads(call("gh","api","repos/"+REPO+"/releases/tags/"+tag))
 require(any(a["name"]==exe.name and a["digest"]=="sha256:"+digest for a in release["assets"]),"Check remote asset")
 require(call("gh","api","repos/"+REPO+"/commits/"+tag,"--jq",".sha")==rev,"Check remote source tag")
 print("Verified",release["html_url"])
+if "--announce" in sys.argv:
+    # Explicit opt-in. The bulletin repo must already exist; no code, binaries or tokens are copied.
+    import base64
+    feed=REPO+"-Updates"
+    require(call("gh","repo","view",feed,"--json","visibility","--jq",".visibility")=="PUBLIC",
+            "Create the separate public bulletin repository and its main branch first")
+    endpoint="repos/"+feed+"/contents/latest.json"
+    previous=call("gh","api",endpoint+"?ref=main","--jq",".sha")
+    data=json.dumps({"tag_name":tag}).encode("ascii")
+    call("gh","api","--method","PUT",endpoint,"-f","branch=main","-f","message=Version "+tag,
+         "-f","sha="+previous,"-f","content="+base64.b64encode(data).decode("ascii"))
+    print("Published version number",tag)

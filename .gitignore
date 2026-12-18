@@ -3,6 +3,9 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/README.en.md
+!/docs/
+!/docs/lang-*.svg
 !/requirements-studio4.txt
 !/split.csv
 !/*.py

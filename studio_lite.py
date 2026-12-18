@@ -196,14 +196,14 @@ class Tester(QWidget,InstanceReview):
         self.study_mode.setToolTip('选择模式后导入影像。更改模式后请重新导入。')
         self.mode_label=label('分析模式','quiet')
         self.updates=button('软件更新',self.update_settings)
-        self.updates.setToolTip('可选的 GitHub 版本提醒。默认离线，推理始终在本机完成。')
+        self.updates.setToolTip('默认每 12 小时最多查询一次 GitHub 版本。可手动检查或关闭联网，影像只在本机处理。')
         self.updates.setVisible(getattr(sys,'frozen',False))
         v.addLayout(line(self.title,1,self.updates,self.folder,self.browse))
         self.update_timer=QTimer(self)
         self.update_timer.timeout.connect(lambda:self.update_settings(auto=True))
         if getattr(sys,'frozen',False) and not checking:
-            self.update_timer.start(6*3600*1000)
-            QTimer.singleShot(2000,lambda:self.update_settings(auto=True))
+            self.update_timer.start(3600*1000)
+            QTimer.singleShot(8000,lambda:self.update_settings(auto=True))
         v.addLayout(line(self.mode_label,self.study_mode,1))
         v.addWidget(self.progress)
         self.message=label('','quiet')
@@ -315,7 +315,7 @@ class Tester(QWidget,InstanceReview):
             s.setContext(Qt.WidgetWithChildrenShortcut)
 
     def update_settings(self,checked=False,*,auto=False):
-        if auto and not (HOME.parent/'.NoduleStudio-updates').is_file():
+        if auto and (self.busy or (HOME.parent/'.NoduleStudio-offline').exists()):
             return
         helper=HOME/'UpdateCheck.exe'
         try:

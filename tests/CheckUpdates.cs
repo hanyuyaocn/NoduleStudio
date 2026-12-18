@@ -4,6 +4,18 @@ using System.Text;
 class Test {
   static void Expect(bool ok) {if(!ok)throw new Exception("Check failed");}
   static void Main() {
+    var now=DateTime.UtcNow;
+    Expect(UpdateCheck.Due(now,now.AddHours(-12),12));
+    Expect(!UpdateCheck.Due(now,now.AddHours(-11.9),12));
+    Expect(!UpdateCheck.Due(now,now.AddHours(-23),24));
+    Expect(UpdateCheck.Due(now,now.AddHours(-24),24));
+    var ready=UpdateCheck.ParseBulletin("{\"tag_name\":\"v999.2.1\"}");
+    Expect(UpdateCheck.NewVersion(ready)=="999.2.1");
+    Expect(UpdateCheck.NewVersion(UpdateCheck.ParseBulletin(File.ReadAllText(@"Releases\latest.json")))==null);
+    foreach(var input in new[]{"v9.0","v9.0.0-rc","v99.1.1/other","https://example.org"}) {
+      try {UpdateCheck.ParseBulletin("{\"tag_name\":\""+input+"\"}"); throw new Exception("Invalid tag accepted");}
+      catch(InvalidDataException){}
+    }
     var r=new UpdateCheck.Release{tag_name="v999.1.0"};
     Expect(UpdateCheck.NewVersion(r)=="999.1.0");
     r.draft=true; Expect(UpdateCheck.NewVersion(r)==null);
