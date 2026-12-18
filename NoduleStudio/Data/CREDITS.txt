@@ -1,0 +1,7 @@
+Research and teaching only. No clinical use.
+Armato III, S. G., McLennan, G., Bidaut, L., et al. (2015). Data From LIDC-IDRI [Data set].
+The Cancer Imaging Archive. https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX
+Data license CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+Derived from https://huggingface.co/datasets/MedOtter/LIDC-IDRI
+Windowed W1500/L-400, resized local crops and three-reader consensus masks.
+We acknowledge the National Cancer Institute and Foundation for the National Institutes of Health for supporting the LIDC/IDRI database.

@@ -1,0 +1,5 @@
+This application dynamically links Qt 6.9.2, PySide6 and Shiboken6. Qt for Python is available under the GNU LGPL v3.
+https://www.qt.io/licensing/open-source-lgpl-obligations
+https://www.gnu.org/licenses/lgpl-3.0.html
+https://download.qt.io/archive/qt/6.9/6.9.2/
+https://code.qt.io/cgit/pyside/pyside-setup.git/tag/?h=v6.9.2
